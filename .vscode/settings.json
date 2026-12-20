@@ -1,11 +1,11 @@
 {
   "python.analysis.extraPaths": [
-    "./omnis-airflow/plugins"
+    "./engine/airflow/plugins"
   ],
   "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe",
   "python.testing.cwd": "${workspaceFolder}",
   "python.testing.pytestArgs": [
-    "omnis-airflow/plugins/omnis/tests"
+    "engine/airflow/plugins/omnis/tests"
   ],
   "python.testing.unittestEnabled": false,
   "python.testing.pytestEnabled": true

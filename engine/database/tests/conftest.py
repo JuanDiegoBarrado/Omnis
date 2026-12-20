@@ -1,5 +1,5 @@
 """
-Fixtures of the warehouse's tests, which test the SQL of omnis-database/init/ on a throwaway Postgres
+Fixtures of the warehouse's tests, which test the SQL of engine/database/init/ on a throwaway Postgres
 (the image of the stack), through psycopg2 directly. They don't depend on the omnis package.
 """
 from uuid import uuid4

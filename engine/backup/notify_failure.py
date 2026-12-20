@@ -26,7 +26,7 @@ message["From"] = user
 message["To"] = to
 message["Subject"] = f"Omnis: the backup of {what} failed"
 message.set_content(
-    f"The monthly backup of {what} failed, and it won't be retried this month. What it copied is in {folder}."
+    f"The monthly backup of {what} failed, and it won't be retried this month. What it copied is in {folder}, in the workspace."
     f"\nOnce it is fixed, delete that folder and the backup will run again within the hour."
     f"\n\nError:\n{error}"
 )
