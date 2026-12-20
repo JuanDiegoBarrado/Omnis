@@ -6,6 +6,7 @@ producer would. They are independent of the engine.
 import base64
 import importlib.util
 import json
+import socket
 import threading
 import urllib.error
 import urllib.request
@@ -203,6 +204,28 @@ def test_rejects_a_file_larger_than_the_limit(client, tmp_path, monkeypatch):
     assert client.deliver("series_gimnasio", CSV + b"x")[0] == 413
     assert files(tmp_path) == {}
     assert client.deliver("series_gimnasio", CSV)[0] == 201
+
+
+def test_rejects_a_file_cut_off_midway(client, tmp_path):
+    """
+    Checks: a delivery whose connection closes before sending the whole file (as long as its
+    Content-Length says) is answered 400, and nothing is kept.
+
+    If it fails: a CSV missing its last rows would be loaded as if it were whole, and archived, and
+    nothing would say that rows are missing, for the producer or for the flow.
+    """
+    credentials = base64.b64encode(b"jd:secret").decode()
+    host, port = client.url.removeprefix("http://").split(":")
+    with socket.create_connection((host, int(port)), timeout=5) as connection:
+        connection.sendall(
+            f"POST /raw/series_gimnasio HTTP/1.1\r\nAuthorization: Basic {credentials}\r\n"
+            f"Content-Length: {len(CSV)}\r\n\r\n".encode() + CSV[:-5]
+        )
+        connection.shutdown(socket.SHUT_WR)
+        answer = connection.recv(1024)
+
+    assert b" 400 " in answer.splitlines()[0]
+    assert files(tmp_path) == {}
 
 
 def test_answers_its_health_without_credentials(client):

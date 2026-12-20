@@ -11,6 +11,8 @@ loads of the flows read it and the archives move it from.
   folder. Two files of the same entity in the same second get a suffix (`_2`, `_3`...).
 - A file is written under <data>/.incoming/ and renamed into place when complete, so a raw load
   never reads half a file. The raw load only reads `.csv` files directly under its prefix.
+- A delivery cut off midway is rejected: the body must be as long as its Content-Length says. A
+  connection that sends nothing for TIMEOUT_SECONDS is closed.
 - A file must be UTF-8, not empty, and at most MAX_FILE_BYTES: a file the raw load can't read would
   fail the run and pause the flow. Nothing else of the CSV is checked here.
 - STORAGE_USERS is `name:password,name:password...`: whoever runs Omnis chooses the users and their
@@ -36,6 +38,7 @@ from pathlib import Path
 
 PORT = 9000
 MAX_FILE_BYTES = 50 * 1024 * 1024
+TIMEOUT_SECONDS = 60
 ENTITY = re.compile(r"[a-z0-9_]+")
 NEW_FILES = Path("raw", "new")
 INCOMING = ".incoming"
@@ -93,6 +96,7 @@ class Storage:
 def make_handler(storage: Storage, users: dict[str, str]) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
         server_version = "omnis-storage"
+        timeout = TIMEOUT_SECONDS
 
         def do_GET(self):
             if self.path == "/health":
@@ -117,6 +121,8 @@ def make_handler(storage: Storage, users: dict[str, str]) -> type[BaseHTTPReques
             if int(length) > MAX_FILE_BYTES:
                 return self._reply(413, {"error": f"the file is larger than {MAX_FILE_BYTES} bytes"})
             content = self.rfile.read(int(length))
+            if len(content) < int(length):
+                return self._reply(400, {"error": "the file was cut off"})
             if not content:
                 return self._reply(400, {"error": "the file is empty"})
             try:
