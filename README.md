@@ -48,6 +48,8 @@ The repo ships one flow, `health` (gym series, running sessions and muscular fat
 everything Omnis stores, live in a folder of their own, the [workspace](#your-workspace), so updating Omnis never touches
 them.
 
+Omnis is one of the tools of [Pantheum](https://github.com/JuanDiegoBarrado/Pantheum), and needs none of the others.
+
 ## Quickstart
 
 These steps take a machine with nothing installed but Docker to a running Omnis, with your own logins, a first flow
