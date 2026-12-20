@@ -44,7 +44,9 @@ flowchart LR
 - **Failures don't go unnoticed**: a failed run e-mails you, and its flow can pause itself until you fix it.
 - **Monthly backups** of the warehouse and of the raw files, out of the box.
 
-The repo ships one flow, `health` (gym series, running sessions and muscular fatigue), as a working example.
+The repo ships one flow, `health` (gym series, running sessions and muscular fatigue), as a working example. Yours, and
+everything Omnis stores, live in a folder of their own, the [workspace](#your-workspace), so updating Omnis never touches
+them.
 
 ## Quickstart
 
@@ -55,10 +57,10 @@ loaded and its backups kept safe. Follow them in order: some settings are only r
 
 - [Docker](https://docs.docker.com/get-docker/) with Compose v2, and at least 4 GB of memory, 2 CPUs and 10 GB of disk
   for it (`airflow-init` warns on start if it has less).
-- Free ports on the machine: `5432` (warehouse), `8080` (Airflow) and `9000` (storage, where producers deliver files). Any of them can be
-  changed in `.env`.
-- On a **Raspberry Pi**, read [Raspberry Pi](#raspberry-pi) first: it needs a kernel setting, and every
-  `docker compose` command below runs with its mode file instead.
+- Free ports on the machine: `5432` (warehouse), `8080` (Airflow) and `9000` (storage, where producers deliver files).
+  Any of them can be changed in `.env`.
+- On a **Raspberry Pi**, read [Raspberry Pi](#raspberry-pi) first: it needs a kernel setting and one more line in the
+  `.env`.
 
 ### 1. Clone the repo and configure it
 
@@ -66,9 +68,10 @@ loaded and its backups kept safe. Follow them in order: some settings are only r
 git clone https://github.com/JuanDiegoBarrado/Omnis.git
 cd Omnis
 cp .env.example .env
+cp -r examples/flows/health workspace/flows/
 ```
 
-Edit `.env` (it is gitignored, so your passwords stay on your machine). Every variable is described in
+The last line copies the example flow to your [workspace](#your-workspace). Edit `.env` (it is gitignored, so your passwords stay on your machine). Every variable is described in
 [Configuration](#configuration); these are the ones to look at:
 
 - **Every `change-me`**: a different random password for each, for example the output of `openssl rand -hex 16`. Stick
@@ -154,21 +157,14 @@ access away, `DROP ROLE bob;`. Write down which logins you created: they are not
 
 ### 4. Run the example flow
 
-The repo ships the flow `health`. New flows start paused, so in the Airflow UI, unpause the `health` DAG. From then on
-it runs every day at 14:00, Madrid time.
+Step 1 copied the flow `health` to your workspace. New flows start paused, so in the Airflow UI, unpause the `health`
+DAG. From then on it runs every day at 14:00, Madrid time.
 
-Save this as `series_gimnasio_20261001120000.csv`:
-
-```csv
-fecha,num,ejercicio,peso,reps,rir,rpe
-2026-10-01,1,Curl de biceps con mancuerna,12,10,2,8
-2026-10-01,2,Curl de biceps con mancuerna,12,9,1,9
-```
-
-Deliver it to the storage as the entity `series_gimnasio`, with your user of `STORAGE_USERS`:
+[`examples/raw/series_gimnasio.csv`](examples/raw/series_gimnasio.csv) has made-up gym series. Deliver it to the storage
+as the entity `series_gimnasio`, with your user of `STORAGE_USERS`:
 
 ```bash
-curl -u producer:<password> --data-binary @series_gimnasio_20261001120000.csv http://localhost:9000/raw/series_gimnasio
+curl -u producer:<password> --data-binary @examples/raw/series_gimnasio.csv http://localhost:9000/raw/series_gimnasio
 ```
 
 It answers where it kept the file, under `raw/new/series_gimnasio/`. Then trigger `health` in Airflow (the ▶ button
@@ -182,25 +178,58 @@ The file is now in `raw/his/series_gimnasio/`, so the next run won't load it aga
 
 ### 5. Make it yours
 
-- **Write your own flow**: a new folder in `omnis-airflow/dags/`, described in [Anatomy of a flow](#anatomy-of-a-flow).
+- **Write your own flow**: a new folder in `workspace/flows/`, described in [Anatomy of a flow](#anatomy-of-a-flow).
   Copying `health/` and changing it is the quickest start. Airflow shows it within 5 minutes, paused, so unpause it
   as in step 4.
-- **If you don't want `health`**, leave it paused or delete its folder. The tables it already created stay in the
+- **If you don't want `health`**, leave it paused or delete its folder from `workspace/flows/`. The tables it already created stay in the
   warehouse until you drop them.
 - **Producers** deliver their CSVs to the storage, one request per file (see [Delivering files](#delivering-files)).
 
 ### 6. Keep it safe
 
 - **Backups** of the warehouse and the raw files are made once a month, on their own (see [Backups](#backups)). They are
-  written to `omnis-database/backups/` and `omnis-storage/backups/`, on the same disk as the data, so copy those
-  folders somewhere else regularly: a backup on the same disk is lost with it. The logins are not in them, so keep the
+  written to `data/backups/` of the workspace, on the same disk as the data, so copy that folder somewhere else
+  regularly: a backup on the same disk is lost with it. The logins are not in them, so keep the
   list from step 3 to create them again.
 - **The ports are open to your network**: Compose publishes them on every interface of the machine, so anyone who can
   reach it can try to log in to Airflow, the storage and the warehouse. Keep strong passwords, and put a firewall in front if
   the network isn't yours.
-- **Stopping** with `docker compose down` keeps everything: the warehouse and the raw files live in
-  `omnis-database/data/` and `omnis-storage/data/`. To update Omnis, `git pull` and then
-  `docker compose up -d --build`.
+- **Stopping** with `docker compose down` keeps everything: the warehouse and the raw files live in `data/` of the
+  workspace. `docker compose down -v` also keeps them, but deletes the volume with Airflow's own database: the history
+  of the runs and which flows are unpaused.
+- **Updating**: `git pull` and then `docker compose up -d --build`. The repo has nothing of yours, so there is nothing
+  to merge.
+
+### Your workspace
+
+Everything that is yours is in one folder, with this shape:
+
+```
+workspace/
+├── flows/<flow>/          # your flows, one folder each (see Anatomy of a flow)
+└── data/                  # what comes in and what Omnis generates
+    ├── storage/raw/       # the raw files: new/ and his/
+    ├── warehouse/         # the PostgreSQL warehouse, created on the first start
+    ├── backups/           # the monthly copies: database/ and storage/
+    ├── airflow/           # airflow.cfg, generated on the first start
+    └── logs/              # Airflow's logs
+```
+
+Git ignores what you put in it, so a `git pull` never clashes with it. To keep your flows in a repo of your own, copy
+`workspace/` out of Omnis and say where it is in the `.env`, with an absolute path or one relative to the folder of
+Omnis:
+
+```bash
+cp -r workspace ../my-omnis
+# In the .env:  WORKSPACE_DIR=../my-omnis
+```
+
+Its `data/.gitignore` goes with it, so your repo will have the flows and never the data. Do it with the stack stopped
+and, on Linux, with `sudo` if the warehouse already exists, as it belongs to the user of PostgreSQL.
+
+> [!NOTE]
+> On Linux, a `WORKSPACE_DIR` that doesn't exist is an error. Docker Desktop (Windows and macOS) creates it, empty, so
+> if Omnis starts with no flows and an empty warehouse, check that path first: your data is still where it was.
 
 ### Configuration
 
@@ -208,6 +237,8 @@ Everything is set in `.env`; [`.env.example`](.env.example) has every variable w
 
 | Variable | What it is |
 |---|---|
+| `WORKSPACE_DIR` | Where your [workspace](#your-workspace) is, absolute or relative to the folder of Omnis (`./workspace`). |
+| `COMPOSE_FILE` | Only to run in another [mode](#raspberry-pi): the files of the stack. |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | The warehouse database and its superuser, which only its init, its backups and whoever creates logins use. |
 | `POSTGRES_AIRFLOW_PASSWORD` | Password of `omnis_airflow`, the role the flows use. Only Airflow needs it, so any random string. |
 | `POSTGRES_HOST_PORT` | Port of the warehouse on the host (`5432`). |
@@ -226,21 +257,19 @@ to `.env` apply on the next `docker compose up -d`.
 
 ### Raspberry Pi
 
-`docker_compose_modes/` holds the same stack in each mode it can run in:
+The root `docker-compose.yaml` runs the stack with the default resources of each service, and each file of
+`docker_compose_modes/` has what changes in another mode. There is one, `docker-compose.raspberry.yaml`, tuned for a
+Raspberry Pi 5 shared with other services: every long-running service has a `mem_limit`, logs rotate, both Postgres use a
+small cache, and Airflow runs with fewer processes and no triggerer.
 
-- `docker-compose.default.yaml`: the same as the root `docker-compose.yaml`.
-- `docker-compose.raspberry.yaml`: tuned for a Raspberry Pi 5 shared with other services. Every long-running service
-  has a `mem_limit`, logs rotate, both Postgres use a small cache, and Airflow runs with fewer processes and no
-  triggerer.
-
-Run a mode from the repo root with `--project-directory .`, so it reads the root `.env` and keeps the same containers
-and volumes:
+To run in it, uncomment this line of the `.env`. Every `docker compose` command then uses it:
 
 ```bash
-docker compose --project-directory . -f docker_compose_modes/docker-compose.raspberry.yaml up -d
+COMPOSE_FILE=docker-compose.yaml:docker_compose_modes/docker-compose.raspberry.yaml
 ```
 
-Switching from the default mode leaves the triggerer running: `--remove-orphans` stops it.
+On Windows the separator is `;` instead of `:`. The same line adds a file of your own, for instance to change a limit.
+Switching from the default mode leaves the triggerer running: `docker compose up -d --remove-orphans` stops it.
 
 Docker only applies the `mem_limit`s if the kernel has the memory cgroup enabled, which Raspberry Pi OS leaves
 disabled: if `docker info` warns `No memory limit support`, add `cgroup_enable=memory` to the end of the single line
@@ -255,30 +284,30 @@ of `/boot/firmware/cmdline.txt` and reboot. `docker stats` shows what each conta
 ```
 .
 ├── docker-compose.yaml        # the stack, with the default resources
-├── docker_compose_modes/      # the same stack per mode (default, raspberry)
+├── docker_compose_modes/      # what changes in each other mode (raspberry)
 ├── .env.example               # template of .env
-├── omnis-airflow/
-│   ├── config/                # airflow.cfg, generated on the first start
-│   ├── dags/<flow>/           # one folder per flow
-│   └── plugins/omnis/         # the engine, with its tests
-├── omnis-database/            # warehouse data, its init (roles and permissions) with its tests, backups and backup script
-├── omnis-storage/             # the raw files (data/), the server producers deliver them to with its tests, backups and backup script
-└── omnis-backup/              # image of the backup services
+├── engine/                    # the tool: nothing here is yours to change
+│   ├── airflow/               # its image, and plugins/omnis/, the engine with its tests
+│   ├── database/              # the warehouse's init (roles and permissions) with its tests, and backup script
+│   ├── storage/               # the server producers deliver files to with its tests, and backup script
+│   └── backup/                # image of the backup services
+├── examples/                  # the flow health and a CSV for it
+└── workspace/                 # yours: flows and data (see Your workspace)
 ```
 
 | Service | What it does |
 |---|---|
 | `omnis-database` | PostgreSQL 16, the warehouse. The flows create every table they need. |
 | `omnis-database-init` | Sets up the roles of the warehouse, who owns and reads what (see [Roles and logins](#roles-and-logins)) and the [traceability](#traceability) of its tables, then exits. Airflow waits for it. |
-| `omnis-storage` | The landing zone of the raw files: producers deliver them over HTTP, and it keeps them in `omnis-storage/data/`, where the flows read them (see [Delivering files](#delivering-files)). |
+| `omnis-storage` | The landing zone of the raw files: producers deliver them over HTTP, and it keeps them in `data/storage/` of the workspace, where the flows read them (see [Delivering files](#delivering-files)). |
 | `airflow-*` | Airflow 3.1 (LocalExecutor), with its own metadata database. |
 | `omnis-database-backup`, `omnis-storage-backup` | Monthly backups (see [Backups](#backups)). |
 
 To run an Airflow CLI command: `docker compose --profile debug run --rm airflow-cli <command>`, e.g. `dags list`.
 
 Airflow is configured in the compose files, with `AIRFLOW__<SECTION>__<KEY>` variables, so every machine runs it the
-same way. `omnis-airflow/config/airflow.cfg` is not in the repo: `airflow-init` generates it on the first start, with
-random secret keys of its own on every machine. Deleting it and restarting the stack generates new keys.
+same way. `airflow.cfg` is not in the repo: `airflow-init` generates it in `data/airflow/` of the workspace on the first
+start, with random secret keys of its own on every machine. Deleting it and restarting the stack generates new keys.
 
 ### Roles and logins
 
@@ -308,20 +337,21 @@ curl -u <user>:<password> --data-binary @<file>.csv http://<host>:9000/raw/<enti
 # 201 {"file": "raw/new/<entity>/<entity>_20261109140512.csv"}
 ```
 
-It keeps each file in `omnis-storage/data/raw/new/<entity>/`, which is where the raw load of that entity reads
+It keeps each file in `data/storage/raw/new/<entity>/` of the workspace, which is where the raw load of that entity reads
 (its `source`), and the archive moves it to `raw/his/<entity>/` once loaded.
 
 - **The storage names the file** `<entity>_<YYYYMMDDHHMMSS>.csv` (UTC), so a producer can't overwrite another's
   file, and two files of the same second get `_2`, `_3`... The entity is lowercase letters, digits and `_`.
 - **A file appears only when it is complete**: it is written aside and moved into place at the end, so a run never
   loads half a file.
-- **It rejects what would break a run**: an empty file, one that isn't UTF-8 or one over 50 MB is answered `400` or
-  `413` and not kept. A wrong user or password is `401`. Whether its columns are right is checked by the raw load.
+- **It rejects what would break a run**: an empty file, one cut off midway, one that isn't UTF-8 or one over 50 MB is
+  answered `400` or `413` and not kept. A wrong user or password is `401`. Whether its columns are right is checked by
+  the raw load.
 - **Users are yours to choose**: `STORAGE_USERS` is `name:password` pairs separated by commas (no comma in a
   password). One per producer lets you take one away without touching the others; several producers can share one.
   The name shows in the storage's log, with every file delivered. Changes apply on the next `docker compose up -d`.
 
-Copying files straight into `omnis-storage/data/raw/new/<entity>/` on the machine also works, since the flows only
+Copying files straight into `data/storage/raw/new/<entity>/` on the machine also works, since the flows only
 read the folder, but then nothing checks or names them, and a run could read a file still being copied: deliver them
 through the storage, or use `rsync`, which writes aside and renames at the end too.
 
@@ -360,10 +390,10 @@ with it.
 
 ### Anatomy of a flow
 
-A flow is a folder of `omnis-airflow/dags/`, and its name is the folder's:
+A flow is a folder of `flows/` in the [workspace](#your-workspace), and its name is the folder's:
 
 ```
-omnis-airflow/dags/<flow>/
+flows/<flow>/
 ├── <flow>.py                  # entry point: wires the flow and sets its schedule
 ├── graph.yaml                 # which task runs after which
 ├── tasks/<task>.yaml          # one declaration per node of the graph
@@ -372,7 +402,7 @@ omnis-airflow/dags/<flow>/
 ```
 
 - **`<flow>.py`** builds the flow and its Airflow DAG: the adapters it runs on (warehouse, raw files, alerts), the task
-  types it allows and the Airflow settings (`schedule`, `tags`...). Copy [`health.py`](omnis-airflow/dags/health/health.py)
+  types it allows and the Airflow settings (`schedule`, `tags`...). Copy [`health.py`](examples/flows/health/health.py)
   and change the flow name. Keep the words "airflow" and "dag" in its docstring: Airflow skips files without them.
 - **`graph.yaml`** only says which task precedes which:
 
@@ -395,13 +425,13 @@ omnis-airflow/dags/<flow>/
 By convention, tasks, pipes and tables are named after the table they produce (`orig.series_gimnasio`), and an archive
 is named `archive.<entity>`.
 
-**What happens when you add a flow.** Airflow picks the new folder up within 5 minutes and shows its DAG, paused;
-later changes to its files show within 30 seconds (5 minutes in the Raspberry Pi mode). Every run starts with a `create_tables` task that applies all of `tables/`, then
-runs one task per node of the graph, in its order. Before any of that, the engine checks the flow: the graph and the
-task files must match, every table must have exactly one writer, and every table a task writes must be created once
-(by its DDL or by its raw load). A flow that breaks a rule, or a YAML that doesn't validate, shows up in Airflow as a
-DAG import error saying why, and never runs. No other code or service changes; producers deliver its raw files as
-[any other](#delivering-files).
+**What happens when you add a flow.** Airflow picks the new folder up within 5 minutes and shows its DAG, paused; later
+changes to its files show within 30 seconds (5 minutes in the Raspberry Pi mode). Every run starts with a
+`create_tables` task that applies all of `tables/`, then runs one task per node of the graph, in its order. Before any
+of that, the engine checks the flow: the graph and the task files must match, every table must have exactly one writer,
+and every table a task writes must be created once (by its DDL or by its raw load). A flow that breaks a rule, or a YAML
+that doesn't validate, shows up in Airflow as a DAG import error saying why, and never runs. No other code or service
+changes; producers deliver its raw files as [any other](#delivering-files).
 
 ### Task types
 
@@ -452,7 +482,7 @@ that arrived after the raw load stays for the next run.
 
 ### The engine
 
-The engine is the `omnis` Python package in [`omnis-airflow/plugins/omnis/`](omnis-airflow/plugins/omnis), with a
+The engine is the `omnis` Python package in [`engine/airflow/plugins/omnis/`](engine/airflow/plugins/omnis), with a
 hexagonal layout:
 
 - **`domain/`**: the flow, its graph and its tasks, including how each builds its Airflow task.
@@ -469,7 +499,7 @@ that uses it. No existing code changes. A runner gets the task and the run it be
 rows to the warehouse, it signs its transaction with the run (`database.sign(context.blame)`), so each row says which
 run wrote it.
 
-The Airflow image adds what the engine imports, listed in `omnis-airflow/requirements.txt` (UTF-16 encoded). After
+The Airflow image adds what the engine imports, listed in `engine/airflow/requirements.txt` (UTF-16 encoded). After
 changing it, rebuild with `docker compose build`.
 
 ### Failure alerts
@@ -481,7 +511,7 @@ When a run of a flow fails, Airflow e-mails `ALERT_EMAIL` with the run and the l
 ### Tests
 
 The engine's tests live inside the package, in
-[`omnis-airflow/plugins/omnis/tests/`](omnis-airflow/plugins/omnis/tests), mirroring `domain/`, `ports/` and
+[`engine/airflow/plugins/omnis/tests/`](engine/airflow/plugins/omnis/tests), mirroring `domain/`, `ports/` and
 `adapters/`. To run them, create a virtual environment at the repo root:
 
 ```bash
@@ -503,15 +533,17 @@ version.)
 - Every test starts with a docstring saying what it checks and, if it fails, what is broken and why it matters.
 
 The warehouse has its own tests, of the SQL its init applies (roles, owners and permissions, traceability), in
-[`omnis-database/tests/`](omnis-database/tests). They run with the engine's, on a throwaway PostgreSQL too, and don't
-depend on the engine.
+[`engine/database/tests/`](engine/database/tests), and so does the storage's server, in
+[`engine/storage/tests/`](engine/storage/tests). They run with the engine's, the warehouse's on a throwaway PostgreSQL
+too, and don't depend on the engine.
 
 ### Backups
 
-`omnis-database-backup` and `omnis-storage-backup` copy the warehouse (`pg_dump`) and the raw files (`omnis-storage/data/raw/`)
-once a month, into `omnis-database/backups/<YYYYMMDDHHMMSS>/` and `omnis-storage/backups/<YYYYMMDDHHMMSS>/` (UTC).
-Both run on the image of `omnis-backup/`. Every hour they check whether this month already has a copy, so they make it
-at the start of the month, or as soon as the stack starts if it was down then. Old copies are never deleted.
+`omnis-database-backup` and `omnis-storage-backup` copy the warehouse (`pg_dump`) and the raw files
+(`data/storage/raw/`) once a month, into `data/backups/database/<YYYYMMDDHHMMSS>/` and
+`data/backups/storage/<YYYYMMDDHHMMSS>/` (UTC) of the workspace. Both run on the image of `engine/backup/`. Every hour
+they check whether this month already has a copy, so they make it at the start of the month, or as soon as the stack
+starts if it was down then. Old copies are never deleted.
 
 A failed copy is left in `<YYYYMMDDHHMMSS>.failed/`, with its `error.log`, and e-mailed to `ALERT_EMAIL` if the
 `SMTP_*` variables are set, as the failed runs of Airflow are. It is not retried: once the cause is fixed, delete that
@@ -523,10 +555,10 @@ To restore one, with the stack running (`<copy>` is the folder name):
 docker compose exec omnis-database-backup sh -c 'pg_restore --clean --if-exists -d "$PGDATABASE" /backups/<copy>/"$PGDATABASE".dump'
 ```
 
-The raw files are copied as they are, so restoring them is copying the folder back, from the repo root:
+The raw files are copied as they are, so restoring them is copying the folder back, from the workspace:
 
 ```bash
-cp -r omnis-storage/backups/<copy>/raw omnis-storage/data/
+cp -r data/backups/storage/<copy>/raw data/storage/
 ```
 
 A copy of the warehouse holds its tables and their permissions, but not the logins: they belong to the PostgreSQL
