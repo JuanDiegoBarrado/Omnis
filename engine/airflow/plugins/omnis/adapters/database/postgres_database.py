@@ -14,7 +14,7 @@ class PostgresDatabase(Database):
     """Database over PostgreSQL, through psycopg2."""
 
     # The setting a signature is kept in for the transaction. The traceability trigger of the
-    # warehouse reads it (sys.current_blame, in omnis-database/init/sql/03_tracking.sql), so both
+    # warehouse reads it (sys.current_blame, in engine/database/init/sql/03_tracking.sql), so both
     # must use the same name
     BLAME_SETTING = "omnis.blame"
 

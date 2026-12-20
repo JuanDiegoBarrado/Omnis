@@ -31,7 +31,7 @@ while true; do
             mv "$BACKUPS/$now.partial" "$BACKUPS/$now.failed"
             echo "La copia ha fallado, no se reintenta hasta que se borre $BACKUPS/$now.failed:"
             cat "$BACKUPS/$now.failed/error.log"
-            python3 /usr/local/bin/notify_failure.py "the raw files" "omnis-storage/backups/$now.failed" \
+            python3 /usr/local/bin/notify_failure.py "the raw files" "data/backups/storage/$now.failed" \
                 "$BACKUPS/$now.failed/error.log"
         fi
     fi

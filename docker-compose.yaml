@@ -1,8 +1,15 @@
-# The whole stack, with the default resources of each service. docker_compose_modes/ holds this
-# same stack in each mode it can run in (see README.md)
+# The whole stack, with the default resources of each service. Each file of docker_compose_modes/ holds
+# what changes in another mode, added to this one with COMPOSE_FILE in the .env (see README.md)
+
+# The folders of the workspace: a wrong WORKSPACE_DIR is an error, instead of new empty folders that
+# belong to root. Docker Desktop creates them anyway
+x-must-exist:
+    &must-exist
+    create_host_path: false
+
 x-airflow-common:
     &airflow-common
-    build: ./omnis-airflow
+    build: ./engine/airflow
     environment:
       &airflow-common-env
       # Read by the DAG files (omnis.config_helper). Hosts and ports are the internal ones of the Docker network
@@ -29,12 +36,26 @@ x-airflow-common:
       AIRFLOW__CORE__EXECUTION_API_SERVER_URL: 'http://airflow-apiserver:8080/execution/'
       AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: 'true'
       AIRFLOW_CONFIG: '/opt/airflow/config/airflow.cfg'
+      # No __pycache__/ in the flows, which are the user's
+      PYTHONDONTWRITEBYTECODE: '1'
     volumes:
-      - ./omnis-airflow/dags:/opt/airflow/dags
-      - ./omnis-airflow/logs:/opt/airflow/logs
-      - ./omnis-airflow/config:/opt/airflow/config
-      - ./omnis-airflow/plugins:/opt/airflow/plugins
-      - ./omnis-storage/data:/opt/airflow/data
+      - ./engine/airflow/plugins:/opt/airflow/plugins
+      - type: bind
+        source: ${WORKSPACE_DIR:-./workspace}/flows
+        target: /opt/airflow/dags
+        bind: *must-exist
+      - type: bind
+        source: ${WORKSPACE_DIR:-./workspace}/data/logs
+        target: /opt/airflow/logs
+        bind: *must-exist
+      - type: bind
+        source: ${WORKSPACE_DIR:-./workspace}/data/airflow
+        target: /opt/airflow/config
+        bind: *must-exist
+      - type: bind
+        source: ${WORKSPACE_DIR:-./workspace}/data/storage
+        target: /opt/airflow/data
+        bind: *must-exist
     user: "${AIRFLOW_UID:-1000}:0"
     depends_on:
       &airflow-common-depends-on
@@ -53,7 +74,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
-      - ./omnis-database/data:/var/lib/postgresql/data
+      # The only one Docker creates: PostgreSQL needs it empty the first time, and git can't keep an empty folder
+      - ${WORKSPACE_DIR:-./workspace}/data/warehouse:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "${POSTGRES_USER:-default_user}"]
       interval: 30m
@@ -81,12 +103,12 @@ services:
       omnis-database:
         condition: service_healthy
     volumes:
-      - ./omnis-database/init:/init:ro
+      - ./engine/database/init:/init:ro
     entrypoint: ["/bin/sh", "/init/postgres_init.sh"]
     restart: no
 
   # The landing zone of the raw files: producers deliver them over HTTP (see its server), and it keeps
-  # them in omnis-storage/data/raw/new/, which Airflow reads. It runs as AIRFLOW_UID, so Airflow can
+  # them in data/storage/raw/new/ of the workspace, which Airflow reads. It runs as AIRFLOW_UID, so Airflow can
   # archive the files it writes
   omnis-storage:
     image: python:3.12-alpine
@@ -100,8 +122,11 @@ services:
     ports:
       - "${STORAGE_PORT:-9000}:9000"
     volumes:
-      - ./omnis-storage/server:/server:ro
-      - ./omnis-storage/data:/data
+      - ./engine/storage/server:/server:ro
+      - type: bind
+        source: ${WORKSPACE_DIR:-./workspace}/data/storage
+        target: /data
+        bind: *must-exist
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:9000/health')"]
       interval: 30m
@@ -111,10 +136,10 @@ services:
       start_interval: 5s
     restart: unless-stopped
 
-  # Monthly backups (see each script): one folder per copy, named YYYYMMDDHHMMSS (UTC), in the
-  # backups/ folder of the service it copies. A failed copy is e-mailed and not retried
+  # Monthly backups (see each script): one folder per copy, named YYYYMMDDHHMMSS (UTC), in
+  # data/backups/ of the workspace. A failed copy is e-mailed and not retried
   omnis-database-backup:
-    build: ./omnis-backup
+    build: ./engine/backup
     # As AIRFLOW_UID, so the copies belong to the same user as the rest of the files, who can delete
     # them (a .failed, to retry) without sudo
     user: "${AIRFLOW_UID:-1000}:0"
@@ -124,7 +149,7 @@ services:
       PGDATABASE: ${POSTGRES_DB}
       PGUSER: ${POSTGRES_USER}
       PGPASSWORD: ${POSTGRES_PASSWORD}
-      # Failure e-mails (omnis-backup/notify_failure.py): off unless all of them but SMTP_PORT are set
+      # Failure e-mails (engine/backup/notify_failure.py): off unless all of them but SMTP_PORT are set
       ALERT_EMAIL: ${ALERT_EMAIL:-}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
@@ -134,28 +159,38 @@ services:
       omnis-database:
         condition: service_healthy
     volumes:
-      - ./omnis-database/scripts:/scripts:ro
-      - ./omnis-database/backups:/backups
+      - ./engine/database/scripts:/scripts:ro
+      - type: bind
+        source: ${WORKSPACE_DIR:-./workspace}/data/backups/database
+        target: /backups
+        bind: *must-exist
     entrypoint: ["/bin/sh", "/scripts/postgres_backup.sh"]
     restart: unless-stopped
 
   omnis-storage-backup:
-    build: ./omnis-backup
+    build: ./engine/backup
     # As AIRFLOW_UID, so the copies belong to the same user as the rest of the files, who can delete
     # them (a .failed, to retry) without sudo
     user: "${AIRFLOW_UID:-1000}:0"
     environment:
-      # Failure e-mails (omnis-backup/notify_failure.py): off unless all of them but SMTP_PORT are set
+      # Failure e-mails (engine/backup/notify_failure.py): off unless all of them but SMTP_PORT are set
       ALERT_EMAIL: ${ALERT_EMAIL:-}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
     volumes:
-      - ./omnis-storage/scripts:/scripts:ro
+      - ./engine/storage/scripts:/scripts:ro
       # Read only: a backup never changes the files it copies
-      - ./omnis-storage/data:/data:ro
-      - ./omnis-storage/backups:/backups
+      - type: bind
+        source: ${WORKSPACE_DIR:-./workspace}/data/storage
+        target: /data
+        read_only: true
+        bind: *must-exist
+      - type: bind
+        source: ${WORKSPACE_DIR:-./workspace}/data/backups/storage
+        target: /backups
+        bind: *must-exist
     entrypoint: ["/bin/sh", "/scripts/storage_backup.sh"]
     restart: unless-stopped
 

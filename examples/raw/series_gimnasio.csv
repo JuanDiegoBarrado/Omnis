@@ -1,0 +1,112 @@
+fecha,num,ejercicio,peso,reps,rir,rpe
+2026-09-28,1,Press banca,60.0,9.0,2.5,7.5
+2026-09-28,2,Press banca,60.0,7.0,2.5,7.5
+2026-09-28,3,Press banca,60.0,7.0,1.5,8.5
+2026-09-28,4,Press banca,60.0,8.0,1.5,8.5
+2026-09-28,5,Remo en barra libre,55.0,9.0,3.0,7.0
+2026-09-28,6,Remo en barra libre,55.0,7.0,2.5,7.5
+2026-09-28,7,Remo en barra libre,55.0,6.0,1.5,8.5
+2026-09-28,8,Remo en barra libre,55.0,7.0,0.5,9.5
+2026-09-28,9,Press militar,35.0,8.0,3.0,7.0
+2026-09-28,10,Press militar,35.0,7.0,2.0,8.0
+2026-09-28,11,Press militar,35.0,7.0,1.5,8.5
+2026-09-28,12,Press militar,35.0,7.0,1.5,8.5
+2026-09-28,13,Extensiones de codo en polea,22.5,11.0,2.5,7.5
+2026-09-28,14,Extensiones de codo en polea,22.5,13.0,2.5,7.5
+2026-09-28,15,Extensiones de codo en polea,22.5,12.0,1.0,9.0
+2026-09-30,1,Sentadilla libre,80.0,6.0,2.0,8.0
+2026-09-30,2,Sentadilla libre,80.0,6.0,2.0,8.0
+2026-09-30,3,Sentadilla libre,80.0,6.0,2.0,8.0
+2026-09-30,4,Sentadilla libre,80.0,5.0,1.0,9.0
+2026-09-30,5,Peso muerto rumano,70.0,9.0,3.0,7.0
+2026-09-30,6,Peso muerto rumano,70.0,8.0,2.0,8.0
+2026-09-30,7,Peso muerto rumano,70.0,6.0,1.0,9.0
+2026-09-30,8,Peso muerto rumano,70.0,7.0,1.0,9.0
+2026-09-30,9,Extension de cuadriceps,45.0,13.0,2.0,8.0
+2026-09-30,10,Extension de cuadriceps,45.0,12.0,2.5,7.5
+2026-09-30,11,Extension de cuadriceps,45.0,10.0,1.0,9.0
+2026-09-30,12,Rueda abdominal,0.0,10.0,3.0,7.0
+2026-09-30,13,Rueda abdominal,0.0,11.0,1.5,8.5
+2026-09-30,14,Rueda abdominal,0.0,10.0,1.5,8.5
+2026-10-02,1,Dominadas,0.0,6.0,2.5,7.5
+2026-10-02,2,Dominadas,0.0,7.0,1.5,8.5
+2026-10-02,3,Dominadas,0.0,7.0,1.5,8.5
+2026-10-02,4,Dominadas,0.0,7.0,0.5,9.5
+2026-10-02,5,Press inclinado con mancuernas,22.5,11.0,3.0,7.0
+2026-10-02,6,Press inclinado con mancuernas,22.5,11.0,2.0,8.0
+2026-10-02,7,Press inclinado con mancuernas,22.5,9.0,1.5,8.5
+2026-10-02,8,Elevaciones laterales con mancuerna,8.75,14.0,2.0,8.0
+2026-10-02,9,Elevaciones laterales con mancuerna,8.75,14.0,2.5,7.5
+2026-10-02,11,Curl de biceps en barra,27.5,10.0,2.5,7.5
+2026-10-02,12,Curl de biceps en barra,27.5,10.0,1.5,8.5
+2026-10-02,13,Curl de biceps en barra,27.5,8.0,1.5,8.5
+2026-10-05,1,Press banca,61.25,9.0,2.0,8.0
+2026-10-05,2,Press banca,61.25,7.0,1.5,8.5
+2026-10-05,3,Press banca,61.25,6.0,1.0,9.0
+2026-10-05,4,Press banca,61.25,7.0,1.0,9.0
+2026-10-05,5,Remo en barra libre,56.25,8.0,2.0,8.0
+2026-10-05,6,Remo en barra libre,56.25,8.0,2.5,7.5
+2026-10-05,7,Remo en barra libre,56.25,6.0,2.0,8.0
+2026-10-05,8,Remo en barra libre,56.25,8.0,1.5,8.5
+2026-10-05,9,Press militar,35.0,8.0,2.5,7.5
+2026-10-05,10,Press militar,35.0,7.0,2.0,8.0
+2026-10-05,11,Press militar,35.0,8.0,1.0,9.0
+2026-10-05,12,Press militar,35.0,6.0,0.5,9.5
+2026-10-05,13,Extensiones de codo en polea,22.5,12.0,2.5,7.5
+2026-10-05,14,Extensiones de codo en polea,22.5,12.0,2.0,8.0
+2026-10-05,15,Extensiones de codo en polea,22.5,11.0,2.0,8.0
+2026-10-07,1,Sentadilla libre,82.5,5.0,2.5,7.5
+2026-10-07,2,Sentadilla libre,82.5,5.0,2.0,8.0
+2026-10-07,3,Sentadilla libre,82.5,5.0,1.5,8.5
+2026-10-07,4,Sentadilla libre,82.5,5.0,1.0,9.0
+2026-10-07,5,Peso muerto rumano,72.5,8.0,2.5,7.5
+2026-10-07,6,Peso muerto rumano,72.5,8.0,2.0,8.0
+2026-10-07,7,Peso muerto rumano,72.5,7.0,1.5,8.5
+2026-10-07,8,Peso muerto rumano,72.5,7.0,1.5,8.5
+2026-10-07,9,Extension de cuadriceps,46.25,12.0,2.0,8.0
+2026-10-07,10,Extension de cuadriceps,46.25,12.0,1.5,8.5
+2026-10-07,11,Extension de cuadriceps,46.25,10.0,1.5,8.5
+2026-10-07,12,Rueda abdominal,0.0,10.0,2.5,7.5
+2026-10-07,13,Rueda abdominal,0.0,9.0,2.0,8.0
+2026-10-07,14,Rueda abdominal,0.0,9.0,1.0,9.0
+2026-10-09,1,Dominadas,0.0,6.0,3.0,7.0
+2026-10-09,2,Dominadas,0.0,7.0,1.5,8.5
+2026-10-09,3,Dominadas,0.0,7.0,1.0,9.0
+2026-10-09,4,Dominadas,0.0,7.0,1.0,9.0
+2026-10-09,5,Press inclinado con mancuernas,22.5,9.0,2.0,8.0
+2026-10-09,6,Press inclinado con mancuernas,22.5,10.0,2.0,8.0
+2026-10-09,7,Press inclinado con mancuernas,22.5,10.0,2.0,8.0
+2026-10-09,8,Elevaciones laterales con mancuerna,8.75,15.0,2.5,7.5
+2026-10-09,9,Elevaciones laterales con mancuerna,8.75,14.0,2.0,8.0
+2026-10-09,11,Curl de biceps en barra,27.5,10.0,2.5,7.5
+2026-10-09,12,Curl de biceps en barra,27.5,10.0,2.0,8.0
+2026-10-09,13,Curl de biceps en barra,27.5,9.0,1.5,8.5
+2026-10-12,1,Press banca,62.5,8.0,2.5,7.5
+2026-10-12,2,Press banca,62.5,8.0,2.5,7.5
+2026-10-12,3,Press banca,62.5,8.0,1.0,9.0
+2026-10-12,4,Press banca,62.5,6.0,1.0,9.0
+2026-10-12,5,Remo en barra libre,57.5,7.0,2.0,8.0
+2026-10-12,6,Remo en barra libre,57.5,9.0,2.0,8.0
+2026-10-12,7,Remo en barra libre,57.5,7.0,2.0,8.0
+2026-10-12,8,Remo en barra libre,57.5,6.0,0.5,9.5
+2026-10-12,9,Press militar,36.25,8.0,3.0,7.0
+2026-10-12,10,Press militar,36.25,9.0,2.5,7.5
+2026-10-12,11,Press militar,36.25,6.0,2.0,8.0
+2026-10-12,12,Press militar,36.25,7.0,0.5,9.5
+2026-10-12,13,Extensiones de codo en polea,23.75,13.0,2.5,7.5
+2026-10-12,14,Extensiones de codo en polea,23.75,12.0,2.0,8.0
+2026-10-12,15,Extensiones de codo en polea,23.75,11.0,1.5,8.5
+2026-10-14,1,Sentadilla libre,85.0,7.0,2.0,8.0
+2026-10-14,2,Sentadilla libre,85.0,6.0,2.0,8.0
+2026-10-14,3,Sentadilla libre,85.0,5.0,1.0,9.0
+2026-10-14,4,Sentadilla libre,85.0,5.0,1.5,8.5
+2026-10-14,5,Peso muerto rumano,75.0,8.0,2.5,7.5
+2026-10-14,6,Peso muerto rumano,75.0,7.0,1.5,8.5
+2026-10-14,7,Peso muerto rumano,75.0,7.0,1.0,9.0
+2026-10-14,8,Peso muerto rumano,75.0,8.0,1.0,9.0
+2026-10-14,9,Extension de cuadriceps,47.5,12.0,2.0,8.0
+2026-10-14,10,Extension de cuadriceps,47.5,12.0,2.0,8.0
+2026-10-14,11,Extension de cuadriceps,47.5,12.0,2.0,8.0
+2026-10-14,12,Rueda abdominal,0.0,11.0,2.0,8.0
+2026-10-14,13,Rueda abdominal,0.0,10.0,2.0,8.0
+2026-10-14,14,Rueda abdominal,0.0,9.0,2.0,8.0

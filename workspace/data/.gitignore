@@ -1,0 +1,7 @@
+# Nothing of what comes in or is generated reaches a repo: only the folders
+*
+!*/
+!.gitkeep
+!/.gitignore
+# At the end: PostgreSQL closes it to other users, and without this line git would try to look inside
+/warehouse/

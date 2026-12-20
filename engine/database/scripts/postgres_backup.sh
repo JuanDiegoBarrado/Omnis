@@ -20,6 +20,13 @@ while true; do
     done
     if [ "$done_this_month" = false ]; then
         rm -rf "$BACKUPS"/*.partial
+        # Al arrancar, omnis-database puede no aceptar conexiones todavía (el healthcheck da por bueno el
+        # servidor temporal con el que se crea): se le espera hasta 5 min. Si no, que falle pg_dump
+        attempts=0
+        until pg_isready --quiet || [ "$attempts" -ge 150 ]; do
+            attempts=$((attempts + 1))
+            sleep 2
+        done
         mkdir -p "$BACKUPS/$now.partial"
         if pg_dump -Fc -f "$BACKUPS/$now.partial/$PGDATABASE.dump" 2> "$BACKUPS/$now.partial/error.log"; then
             rm "$BACKUPS/$now.partial/error.log"
@@ -29,7 +36,7 @@ while true; do
             mv "$BACKUPS/$now.partial" "$BACKUPS/$now.failed"
             echo "La copia ha fallado, no se reintenta hasta que se borre $BACKUPS/$now.failed:"
             cat "$BACKUPS/$now.failed/error.log"
-            python3 /usr/local/bin/notify_failure.py "the database" "omnis-database/backups/$now.failed" \
+            python3 /usr/local/bin/notify_failure.py "the database" "data/backups/database/$now.failed" \
                 "$BACKUPS/$now.failed/error.log"
         fi
     fi
