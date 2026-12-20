@@ -5,3 +5,5 @@
 !/.gitignore
 # At the end: PostgreSQL closes it to other users, and without this line git would try to look inside
 /warehouse/
+# The same for the folders of the logs: Airflow leaves links in them that git can't read on Windows
+/logs/*/
