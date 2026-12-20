@@ -6,8 +6,9 @@
 --   - `series` is that share: how much of the series counts for the group. A series adds up to more
 --     than 1 over its groups (a bench press is 1 pectoral + 0.35 triceps + 0.30 anterior deltoid), so
 --     the sum of `series` over every group isn't the number of series done.
---   - `si` is the SI of the series times its share. `rpe` and `rir` are those of the series, to be
---     averaged weighted by `series`.
+--   - `si` is the SI of the series times its share. `rpe`, `rir` and `por_rm` are those of the series,
+--     to be averaged weighted by `series`. `por_rm` is NULL for a series without weight, as in
+--     clean.series_gimnasio, so it is left out of a mean.
 --   - Every series has its exercise in orig.ejercicios_musculares: clean.series_gimnasio fails otherwise.
 SELECT
     s.id_serie,
@@ -16,7 +17,8 @@ SELECT
     g.factor AS series,
     s.si * g.factor AS si,
     s.rpe,
-    s.rir
+    s.rir,
+    s.por_rm
 FROM clean.series_gimnasio s
 JOIN orig.ejercicios_musculares e ON s.ejercicio = e.ejercicio
 CROSS JOIN LATERAL (

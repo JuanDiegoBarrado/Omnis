@@ -6,5 +6,6 @@ SELECT
     series,
     si,
     rpe,
-    rir
+    rir,
+    por_rm
 FROM clean.impacto_muscular
