@@ -6,8 +6,8 @@ The repositories are not here: they are concrete (ports/repository/), built on a
 from .database import PostgresDatabase
 from .datasource.file_datasource import LocalDataSource, S3DataSource
 from .datasource.parser import SqlPipeParser, SqlTableParser, TaskParser, YamlParser, YamlTaskDependenciesParser
-from .task_runner import SqlArchiveRunner, SqlDdlRunner, SqlEtlRunner, SqlRawLoadRunner
-from .task_type import ArchiveTaskType, EtlTaskType, RawLoadTaskType
+from .task_runner import SqlArchiveRunner, SqlCheckRunner, SqlDdlRunner, SqlEtlRunner, SqlRawLoadRunner
+from .task_type import ArchiveTaskType, CheckTaskType, EtlTaskType, RawLoadTaskType
 from .notifier import EmailNotifier
 
 __all__ = [
@@ -22,9 +22,11 @@ __all__ = [
     "EtlTaskType",
     "RawLoadTaskType",
     "ArchiveTaskType",
+    "CheckTaskType",
     "SqlDdlRunner",
     "SqlEtlRunner",
     "SqlRawLoadRunner",
     "SqlArchiveRunner",
+    "SqlCheckRunner",
     "EmailNotifier",
 ]
