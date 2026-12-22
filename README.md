@@ -400,7 +400,7 @@ flows/<flow>/
 ├── graph.yaml                 # which task runs after which
 ├── tasks/<task>.yaml          # one declaration per node of the graph
 ├── tables/<table>.sql         # the flow's tables, as idempotent DDL
-└── artifacts/pipes/<pipe>.sql # one SELECT per ETL
+└── artifacts/pipes/<pipe>.sql # one SELECT per ETL or check
 ```
 
 - **`<flow>.py`** builds the flow and its Airflow DAG: the adapters it runs on (warehouse, raw files, alerts), the task
@@ -420,12 +420,13 @@ flows/<flow>/
 - **`tables/<table>.sql`** creates each table a task writes, with `CREATE SCHEMA/TABLE IF NOT EXISTS` (or
   `CREATE OR REPLACE FUNCTION`). Each file creates its own schema, so order doesn't matter. Raw tables have no DDL:
   their raw load creates them.
-- **`artifacts/pipes/<pipe>.sql`** is the query of an ETL: one `SELECT`, with its origin tables written literally, no
-  templating and no writes. Its output columns must match the destination's. It starts with a header comment saying
-  what the table holds and every rule that decides which rows end up in it; it shows in the task's docs in Airflow.
+- **`artifacts/pipes/<pipe>.sql`** is the query of an ETL or a check: one `SELECT`, with its origin tables written
+  literally, no templating and no writes. An ETL's output columns must match the destination's. It starts with a header
+  comment saying what the table holds (or what the check looks for) and every rule that decides which rows end up in
+  it; it shows in the task's docs in Airflow.
 
-By convention, tasks, pipes and tables are named after the table they produce (`orig.series_gimnasio`), and an archive
-is named `archive.<entity>`.
+By convention, tasks, pipes and tables are named after the table they produce (`orig.series_gimnasio`), an archive
+is named `archive.<entity>`, and a check `check.<what it checks>` (`check.series_gimnasio`).
 
 **What happens when you add a flow.** Airflow picks the new folder up within 5 minutes and shows its DAG, paused; later
 changes to its files show within 30 seconds (5 minutes in the Raspberry Pi mode). Every run starts with a
@@ -481,6 +482,20 @@ destination: raw/his/series_gimnasio/
 
 Put it in the graph after the ETL that reads the raw table, so files are archived only once their data is in. A file
 that arrived after the raw load stays for the next run.
+
+**`check`** fails the run if the data has problems:
+
+```yaml
+type: check
+pipe: check.series_gimnasio
+```
+
+Its pipe returns one row per problem, saying which row is wrong and why (for instance, columns `problem` and `detail`).
+If it returns none, the check passes; if it returns any, the check fails with how many there are and the first 50, one
+per line, in the log of its task in Airflow. It writes nothing, and runs in a read-only transaction, so a pipe that
+would write fails. Put the tasks that must only run on data without problems after it in the graph: when it fails,
+they don't run, and their tables stay as they were. Unlike the other types, it isn't in `health.py`: add
+`CheckTaskType(pipe_repository=..., runner=SqlCheckRunner(warehouse))` to the `task_types` of a flow that uses it.
 
 ### The engine
 
